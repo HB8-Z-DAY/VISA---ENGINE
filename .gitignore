@@ -1,0 +1,124 @@
+# Environment Variables (CRITICAL - Contains API keys)
+.env
+.env.local
+.env.production
+.env.development
+*.env
+
+# API Keys & Secrets
+**/config/secrets.json
+**/config/credentials.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+*.egg-info/
+dist/
+build/
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Next.js
+.next/
+out/
+.vercel
+
+# Logs
+*.log
+logs/
+scraper.log
+
+# Database backups (keep file but gitignore it)
+anabin_backup.csv
+*.csv
+*.sql.backup
+
+# Temporary files
+*.tmp
+*.temp
+temp_*
+*.bak
+*.swp
+*.swo
+
+# Debug artifacts
+crash_*.png
+debug_*.png
+screenshot_*.png
+
+# IDE & Editor
+.vscode/
+.idea/
+.claude/
+.cursor/
+.windsurf/
+*.sublime-*
+.DS_Store
+Thumbs.db
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Uploads & Outputs (user-generated content)
+**/uploads/
+**/outputs/
+**/sessions/
+
+# Test coverage
+coverage/
+*.coverage
+htmlcov/
+.pytest_cache/
+.nyc_output/
+
+# Documentation builds
+docs/_build/
+site/
+
+# Stripe CLI
+.stripe/
+
+# Claude Code / AI-generated planning docs (DO NOT COMMIT TO PORTFOLIO!)
+**/sprint_*.md
+**/SUMMARY.md
+**/SETUP_INSTRUCTIONS.md
+**/*_DASHBOARD_GUIDE.md
+**/*_ARCHITECTURE*.md
+**/MODULE_*_SUMMARY.md
+**/*_COMPLETE.md
+**/*_AUDIT_REPORT.md
+
+# Screenshots & Design Inspiration (keep in local docs, not repo)
+**/Screenshot*.png
+**/screenshot*.png
+**/screen shot*.png
+**/*style examples*/
+**/*design ideas*/
+
+# Generated/Output Files
+**/generated/
+**/output/
+**/outputs/
+
+# Test Files (sample documents)
+**/test_files/
+**/test-files/
+**/sample_files/
+
+# Utility/Scaffolding Scripts
+**/create_*.py
+**/generate_*.py
+**/scaffold_*.py
