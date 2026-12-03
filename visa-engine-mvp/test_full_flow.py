@@ -2,9 +2,10 @@ import requests
 import os
 
 # Get the actual uploaded files from the user's upload
-passport_path = r"C:/Users/you\Desktop\VISA ( anti gravity)\visa-engine-mvp\frontend\public\india deplom certificate.jpg"
-diploma_path = r"C:/Users/you\Desktop\VISA ( anti gravity)\visa-engine-mvp\frontend\public\india deplom certificate.jpg"
-contract_path = r"C:/Users/you\Desktop\VISA ( anti gravity)\visa-engine-mvp\frontend\public\Arbeitsvertrag 2_page-0001.jpg"
+HERE = os.path.dirname(os.path.abspath(__file__))
+passport_path = os.path.join(HERE, "frontend", "public", "sample-diploma.jpg")
+diploma_path = os.path.join(HERE, "frontend", "public", "sample-diploma.jpg")
+contract_path = os.path.join(HERE, "frontend", "public", "sample-contract.jpg")
 
 # Check if files exist
 for path in [passport_path, diploma_path, contract_path]:
