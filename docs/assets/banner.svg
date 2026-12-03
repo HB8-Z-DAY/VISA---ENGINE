@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-labelledby="t d">
+  <title id="t">VISA ENGINE</title>
+  <desc id="d">VISA ENGINE: three documents in, a German Blue Card eligibility verdict out. Passport, diploma and employment contract go through AI extraction, an Anabin university check and rule checks.</desc>
+  <defs>
+    <radialGradient id="glow" cx="80%" cy="50%" r="55%"><stop offset="0" stop-color="#3B82F6" stop-opacity="0.32"/><stop offset="1" stop-color="#3B82F6" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glow2" cx="4%" cy="0%" r="45%"><stop offset="0" stop-color="#22C55E" stop-opacity="0.12"/><stop offset="1" stop-color="#22C55E" stop-opacity="0"/></radialGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1E293B"/><stop offset="1" stop-color="#162033"/></linearGradient>
+  </defs>
+  <rect width="1200" height="420" rx="24" fill="#0F172A"/>
+  <rect width="1200" height="420" rx="24" fill="url(#glow)"/>
+  <rect width="1200" height="420" rx="24" fill="url(#glow2)"/>
+  <rect x="0.5" y="0.5" width="1199" height="419" rx="23.5" fill="none" stroke="#243247"/>
+
+  <text x="72" y="98" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="4" fill="#94A3B8">GERMAN BLUE CARD, AUTOMATED</text>
+  <rect x="72" y="116" width="56" height="5" rx="2.5" fill="#22C55E"/>
+  <text x="68" y="218" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="96" font-weight="800" letter-spacing="-3" fill="#F8FAFC">VISA <tspan fill="#3B82F6">ENGINE</tspan></text>
+  <text x="72" y="272" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="28" font-weight="500" fill="#F8FAFC" fill-opacity="0.88">Three documents in. An eligibility verdict out.</text>
+
+  <rect x="72" y="316" width="168" height="38" rx="19" fill="#1E293B" stroke="#334155"/><text x="156" y="341" text-anchor="middle" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#F8FAFC">AI extraction</text>
+  <rect x="252" y="316" width="190" height="38" rx="19" fill="#1E293B" stroke="#334155"/><text x="347" y="341" text-anchor="middle" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#F8FAFC">Anabin lookup</text>
+  <rect x="454" y="316" width="156" height="38" rx="19" fill="#1E293B" stroke="#334155"/><text x="532" y="341" text-anchor="middle" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#F8FAFC">Rule checks</text>
+
+  <!-- three input documents -->
+  <g font-family="'Segoe UI', Helvetica, Arial, sans-serif">
+    <rect x="740" y="92" width="150" height="62" rx="12" fill="url(#card)" stroke="#334155"/>
+    <rect x="756" y="108" width="26" height="30" rx="4" fill="#3B82F6" fill-opacity="0.85"/>
+    <text x="796" y="119" font-size="14" font-weight="700" fill="#F8FAFC">Passport</text>
+    <rect x="796" y="127" width="70" height="5" rx="2.5" fill="#475569"/>
+
+    <rect x="740" y="174" width="150" height="62" rx="12" fill="url(#card)" stroke="#334155"/>
+    <rect x="756" y="190" width="26" height="30" rx="4" fill="#3B82F6" fill-opacity="0.85"/>
+    <text x="796" y="201" font-size="14" font-weight="700" fill="#F8FAFC">Diploma</text>
+    <rect x="796" y="209" width="58" height="5" rx="2.5" fill="#475569"/>
+
+    <rect x="740" y="256" width="150" height="62" rx="12" fill="url(#card)" stroke="#334155"/>
+    <rect x="756" y="272" width="26" height="30" rx="4" fill="#3B82F6" fill-opacity="0.85"/>
+    <text x="796" y="283" font-size="14" font-weight="700" fill="#F8FAFC">Contract</text>
+    <rect x="796" y="291" width="66" height="5" rx="2.5" fill="#475569"/>
+  </g>
+
+  <!-- flow arrows -->
+  <g fill="none" stroke="#3B82F6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M896 123 C930 123 930 205 964 205"/>
+    <path d="M896 205 H964"/>
+    <path d="M896 287 C930 287 930 205 964 205"/>
+    <path d="M954 195 L966 205 L954 215"/>
+  </g>
+
+  <!-- verdict card -->
+  <g font-family="'Segoe UI', Helvetica, Arial, sans-serif">
+    <rect x="976" y="112" width="152" height="186" rx="16" fill="url(#card)" stroke="#3B82F6" stroke-opacity="0.7" stroke-width="1.5"/>
+    <text x="996" y="142" font-size="12" font-weight="700" letter-spacing="2" fill="#94A3B8">VERDICT</text>
+    <g fill="none" stroke="#22C55E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M996 160 l5 5 l9 -10"/><path d="M996 184 l5 5 l9 -10"/><path d="M996 208 l5 5 l9 -10"/><path d="M996 232 l5 5 l9 -10"/><path d="M996 256 l5 5 l9 -10"/>
+    </g>
+    <text x="1020" y="165" font-size="14" font-weight="600" fill="#F8FAFC">Salary</text>
+    <text x="1020" y="189" font-size="14" font-weight="600" fill="#F8FAFC">University</text>
+    <text x="1020" y="213" font-size="14" font-weight="600" fill="#F8FAFC">Degree</text>
+    <text x="1020" y="237" font-size="14" font-weight="600" fill="#F8FAFC">Contract</text>
+    <text x="1020" y="261" font-size="14" font-weight="600" fill="#F8FAFC">Job fit</text>
+    <rect x="996" y="274" width="112" height="14" rx="7" fill="#22C55E" fill-opacity="0.18"/>
+    <rect x="996" y="274" width="112" height="14" rx="7" fill="none" stroke="#22C55E" stroke-opacity="0.6"/>
+  </g>
+</svg>

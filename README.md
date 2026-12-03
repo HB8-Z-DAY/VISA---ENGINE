@@ -1,403 +1,172 @@
-# VISA ENGINE - AI-Powered Blue Card Application Platform
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="VISA ENGINE: three documents in, a German Blue Card eligibility verdict out." width="100%">
+</p>
 
-An intelligent system that automates German Blue Card visa applications using AI document extraction, university validation, and form generation. Built to reduce 9-month visa wait times to 6 weeks and replace €2,000-4,000 lawyer fees with automated processing.
+<h3 align="center">Three documents in. A Blue Card eligibility verdict out.</h3>
 
-## System Overview
+<p align="center">
+  A working prototype that reads a passport, a diploma and an employment contract,<br>
+  checks the university against a scraped mirror of Germany's Anabin register,<br>
+  runs five eligibility rules, and gates a generated German application PDF behind payment.<br>
+  <sub>Built by <a href="https://github.com/heman-B"><b>Heman Bonjaq</b></a></sub>
+</p>
 
-This repository contains the complete VISA ENGINE platform, consisting of two interconnected components:
+<p align="center">
+  <img alt="Status: prototype" src="https://img.shields.io/badge/status-prototype-F59E0B">
+  <img alt="Python" src="https://img.shields.io/badge/python-3-3776AB?logo=python&logoColor=white">
+  <img alt="FastAPI 0.128.0" src="https://img.shields.io/badge/FastAPI-0.128.0-009688?logo=fastapi&logoColor=white">
+  <img alt="Next.js 16.1.1" src="https://img.shields.io/badge/Next.js-16.1.1-000000?logo=nextdotjs&logoColor=white">
+  <img alt="React 19.2.3" src="https://img.shields.io/badge/React-19.2.3-61DAFB?logo=react&logoColor=black">
+  <img alt="TypeScript 5" src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white">
+</p>
 
-1. **Anabin University Scraper** - Data collection pipeline
-2. **VISA Engine MVP** - AI-powered application automation
+> [!WARNING]
+> **Not legal advice.** VISA ENGINE is a software experiment. It does not decide whether anyone is entitled to a German Blue Card, and nothing it prints is a legal opinion. Eligibility rules, salary thresholds and required documents are set by German and EU law and applied by the competent authority (Ausländerbehörde). Always check the current official requirements yourself, or ask a qualified immigration lawyer, before relying on any output. This project is not affiliated with Anabin, the KMK, or any government body.
 
----
+## Why it exists
 
-## Architecture Diagram
+A Blue Card application is a paper chase: collect the documents, confirm the degree is recognised, compare the salary with a yearly threshold, fill in German forms. It is slow, error-prone work, usually done by hand or paid for by the hour.
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    VISA ENGINE PLATFORM                      │
-├─────────────────────────────────────────────────────────────┤
-│                                                               │
-│  1. DATA LAYER (Anabin Scraper)                             │
-│     ├─ Web scraper (Playwright)                             │
-│     ├─ 25,000+ universities from anabin.kmk.org             │
-│     └─ PostgreSQL database (Supabase)                       │
-│                          ↓                                    │
-│  2. APPLICATION LAYER (VISA Engine MVP)                     │
-│     ├─ Backend (FastAPI)                                    │
-│     │   ├─ GPT-4 Vision document extraction                │
-│     │   ├─ University validation (Anabin DB)               │
-│     │   ├─ Blue Card eligibility checking                  │
-│     │   └─ Payment processing (Stripe)                     │
-│     │                                                        │
-│     └─ Frontend (Next.js)                                   │
-│         ├─ Document upload interface                        │
-│         ├─ Real-time extraction feedback                    │
-│         └─ Validation & review dashboard                    │
-│                          ↓                                    │
-│  3. OUTPUT                                                   │
-│     └─ Generated Blue Card PDFs ready for submission        │
-│                                                               │
-└─────────────────────────────────────────────────────────────┘
-```
+This repository asks how much of that chain can be automated, and answers it in code: extraction, a university lookup, a rule engine, a payment gate and a document generator. It is a prototype that proves the pipeline, not a service that has processed real applications or shortened any wait. The motivation is the problem; no outcome is claimed.
 
----
+## How it works
 
-## Part 1: Anabin University Scraper
-
-A production-grade web scraper that builds a local mirror of Germany's official university recognition database (Anabin).
-
-### Key Features
-
-- **Robustness**: Playwright-based browser automation handles dynamic JavaScript content
-- **Reliability**: Isolated browser sessions per country prevent memory leaks
-- **Speed**: Optimized pagination (100 records/page)
-- **Data Integrity**: Upsert operations prevent duplicates
-- **Smart Matching**: Fuzzy country name matching
-
-### Tech Stack
-
-- Python 3.x
-- Playwright (headless browser automation)
-- Supabase (PostgreSQL database)
-- Beautiful Soup (HTML parsing)
-
-### Database Output
-
-```sql
-CREATE TABLE universities (
-  id SERIAL PRIMARY KEY,
-  institution_name VARCHAR(500) NOT NULL,
-  location VARCHAR(200),           -- German country name
-  recognition_status VARCHAR(10),  -- H+, H-, etc.
-  created_at TIMESTAMP DEFAULT NOW()
-);
+```mermaid
+flowchart LR
+    U["Upload<br/>passport, diploma, contract<br/>PDF / JPG / PNG"] --> X{"Text layer<br/>in the PDF?"}
+    X -- "yes" --> T["pdfplumber text"]
+    X -- "no: under 50 chars<br/>passport and diploma" --> V["Render page at 300 DPI<br/>to an image"]
+    T --> G["gpt-4o-mini<br/>structured JSON + confidence"]
+    V --> G
+    G --> A["Anabin match<br/>pg_trgm fuzzy search"]
+    A --> R["Five eligibility checks"]
+    R --> P["Stripe Checkout"]
+    P --> D["Paid and eligible:<br/>German application PDF"]
 ```
 
-**Recognition Status Codes:**
-- `H+` = Hochschulabschluss anerkannt (University degree recognized)
-- `H-` = Nicht als Hochschulabschluss anerkannt (Not recognized)
-- `H+-` = Conditional recognition
+## What is worth a look
 
-### Setup & Usage
+| | What the code does | Where |
+|---|---|---|
+| **Text first, vision as fallback** | Passport and diploma PDFs are read as text; if fewer than 50 characters come out, the page is rendered at 300 DPI and sent to a vision model instead. Output is JSON with a per-document confidence score (share of fields filled). The diploma prompt guards against a classic OCR slip ("Twenty Six" read as 2026). | [`ai_extractor.py`](visa-engine-mvp/backend/utils/ai_extractor.py) |
+| **A queryable mirror of Anabin** | A Playwright scraper walks a list of 176 countries, one fresh browser per country, 100 rows per page, resumes from a CSV backup, retries three times and upserts to Postgres in batches of 500. The backend then fuzzy-matches the diploma's university with `pg_trgm` similarity, auto-selects at 0.9 and flags manual review below 0.7. | [`anabin-scraper/`](anabin-scraper/anabin_scraper.py), [`supabase_function.sql`](visa-engine-mvp/backend/supabase_function.sql), [`main.py`](visa-engine-mvp/backend/main.py) |
+| **Rules are code, the AI is one vote** | Five checks must all pass: salary against a standard or shortage-occupation threshold, university status `H+` with match confidence of at least 0.7, degree level, contract of at least six months, and job-versus-degree relevance. Only the last one asks a model; the other four are plain functions, each returning a pass/fail with a human-readable reason. | [`blue_card_validator.py`](visa-engine-mvp/backend/utils/blue_card_validator.py) |
+| **Money gate done carefully** | Stripe Checkout with a signature-verified webhook, an idempotency check so a replayed event cannot double-process, and a boot-time refusal to start in live mode with a test key. The download endpoint returns 403 until the session is paid and 400 until the eligibility check has passed. | [`main.py`](visa-engine-mvp/backend/main.py), [`payment_handler.py`](visa-engine-mvp/backend/utils/payment_handler.py), [`config.py`](visa-engine-mvp/backend/config.py) |
+| **Employer dashboard with row-level security** | Supabase Auth, employer, candidate and session tables with RLS policies so an employer sees only its own candidates, a trigger that syncs candidate status from session status, and authenticated Next.js route handlers. | [`migrations/`](visa-engine-mvp/backend/migrations/001_create_hr_dashboard_schema.sql), [`api/candidates`](visa-engine-mvp/frontend/src/app/api/candidates/route.ts) |
+
+Smaller details: an English-to-German country-name map matched to the values in the scraped data, so "India" finds "Indien" ([`main.py`](visa-engine-mvp/backend/main.py)); German date and currency formatting in the generated PDF; file type and size limits per document type ([`config.py`](visa-engine-mvp/backend/config.py)).
+
+## API
+
+All routes live in [`visa-engine-mvp/backend/main.py`](visa-engine-mvp/backend/main.py); interactive docs are served at `/docs` when the backend runs.
+
+```
+GET  /api/health
+POST /api/upload/documents      passport, diploma, contract (multipart) -> session_id
+POST /api/extract               { session_id }  -> extracted fields + confidence per document
+POST /api/validate/university   { session_id }  -> Anabin matches, manual-review flag
+POST /api/validate/eligibility  { session_id }  -> five checks, verdict, next steps
+POST /api/payment/create-checkout   { session_id, success_url, cancel_url }
+POST /api/payment/webhook       Stripe events (signature verified)
+GET  /api/payment/status?session_id=...
+GET  /api/session/{id}
+GET  /api/download/{id}         paid and eligible sessions only
+```
+
+## Status, stated plainly
+
+This is a prototype. I read every path below in the source; I did not run the stack for this README, so treat "works" as "implemented in code" until you run it.
+
+**Implemented**
+- Upload with type and size validation, session folders, JSON session metadata
+- Extraction of passport, diploma and contract (PDF text, scanned-PDF and image paths)
+- Anabin scraper, Postgres schema, trigram search function, university validation endpoint
+- Five-check eligibility engine
+- Stripe Checkout, webhook, payment-status fallback, paid-and-eligible download gate
+- German application PDF and cover letter generation with ReportLab
+- Employer registration, login, candidate list and detail pages on Supabase Auth
+
+**Known gaps (the honest list)**
+- **The browser flow is not wired end to end.** The review page computes its own three client-side checks instead of calling `/api/validate/eligibility`, and its checkout call omits the `success_url` and `cancel_url` the backend requires. The API chain above works step by step; the UI does not yet drive it through payment and download.
+- **The PDF is a generated summary, not the official form.** [`pdf_generator.py`](visa-engine-mvp/backend/utils/pdf_generator.py) draws a one-page German application summary and a separate cover letter; the cover letter is not merged into the download. The official Berlin form is vendored in [`backend/forms/berlin/`](visa-engine-mvp/backend/forms/berlin) but is not filled by any code. The graduation-year field reads `graduation_date` while the extractor emits `graduation_year`, so that line does not populate from real extractions.
+- **Thresholds are hard-coded to the 2024 values** (€45,300 / €41,041.80; 2026 is €50,700 / €45,934.20) ([`blue_card_validator.py`](visa-engine-mvp/backend/utils/blue_card_validator.py)). They change every year: update them before trusting any verdict. The shortage-occupation test is a keyword match on the job title, not an official occupation list. If the model call behind the relevance check fails, that check counts as passed with a "manual review recommended" note (it fails open).
+- **Scanned contracts are not supported.** Contract PDFs need a text layer; only passports and diplomas fall back to vision.
+- **Sessions are JSON files on disk**, identified by an unguessable UUID. An expiry timestamp is recorded but nothing deletes expired sessions or uploads, and there is no per-session authentication.
+- **Personal data handling.** Uploaded documents are stored on the backend's disk and their text or images are sent to the OpenAI API for extraction. Server logs print snippets of model responses. Do not run it with real documents on a shared machine.
+- **Tests are scripts, not a suite.** The `test_*.py` files run with plain `python`, import the whole package (so they need a configured `.env`), and one check calls the OpenAI API. There is no CI.
+- **The landing page copy is placeholder marketing.** Its statistics and guarantees are not measured results of this project.
+- `PyMuPDF`, needed for the scanned-PDF path, is imported but missing from `requirements.txt`; the quick start installs it.
+
+## Quick start
+
+You need a Supabase project (Postgres), an OpenAI API key and Stripe test keys. Python 3 and Node.js 20+ are assumed.
+
+**1. Database.** In the Supabase SQL editor run [`anabin-scraper/schema.sql`](anabin-scraper/schema.sql), enable the `pg_trgm` extension, then run [`visa-engine-mvp/backend/supabase_function.sql`](visa-engine-mvp/backend/supabase_function.sql). For the employer dashboard also run the two files in [`visa-engine-mvp/backend/migrations/`](visa-engine-mvp/backend/migrations) (see its README).
+
+**2. Fill the university table.** The scraper reads the public Anabin site, so run it politely and check the site's terms first. It takes a long time and is resumable.
 
 ```bash
-cd "anabin scraper"
+cd anabin-scraper
 pip install -r requirements.txt
 playwright install chromium
-
-# Configure credentials in .env (use template.env.template)
+# .env with SUPABASE_URL and SUPABASE_KEY (service-role key; see template.env.template)
 python anabin_scraper.py
 ```
 
-**Output:** 25,000+ universities scraped and stored in Supabase for instant validation.
-
-See [anabin scraper/README.md](anabin%20scraper/README.md) for detailed documentation.
-
----
-
-## Part 2: VISA Engine MVP
-
-The main application that automates Blue Card visa applications using AI-powered document extraction.
-
-### Core Value Proposition
-
-| Traditional Process | VISA Engine |
-|---------------------|-------------|
-| 9-month visa wait | 6 weeks (§81a accelerated) |
-| €2,000-4,000 lawyer fees | €500-1,000 automated |
-| Manual form filling (20+ pages) | AI-powered extraction |
-| High error rates | 98%+ accuracy |
-
-### Key Features
-
-#### 1. **AI Document Extraction** (GPT-4 Vision)
-- **Passport**: Name, DOB, nationality, passport number, expiry
-- **Diploma**: University, degree level, field, graduation year
-- **Employment Contract**: Employer, salary, job title, start date
-
-**Smart PDF Handling:**
-- Detects scanned vs text-based PDFs
-- Converts scanned PDFs to images (300 DPI)
-- Falls back to Vision API when text extraction fails
-- Confidence scoring per field
-
-#### 2. **University Validation**
-- Cross-references extracted university against Anabin database
-- Verifies German recognition status (H+)
-- Country name translation (India → Indien)
-- Fuzzy matching for name variations
-
-#### 3. **Eligibility Validation**
-- Blue Card salary threshold checking (€45,300 general, €41,041.80 IT/shortage)
-- Degree recognition verification
-- Job-degree field alignment (future)
-
-#### 4. **Payment Integration**
-- Stripe Checkout for payment processing
-- Test mode ready
-- Webhook handling for payment confirmation
-
-### Tech Stack
-
-**Backend:**
-- FastAPI 0.128.0 (Python 3.13)
-- OpenAI API 2.14.0 (GPT-4o-mini)
-- Supabase 2.27.0 (PostgreSQL)
-- Stripe 14.1.0 (Payments)
-- PyMuPDF + pdfplumber (PDF processing)
-
-**Frontend:**
-- Next.js 16.1.1 (React 19.2.3)
-- Radix UI (Accessible components)
-- React Hook Form 7.69.0
-- Lucide React (Icons)
-
-### API Endpoints
-
-```
-POST /api/upload/documents      - Upload passport, diploma, contract
-POST /api/extract                - Extract data with GPT-4 Vision
-POST /api/validate/university    - Check Anabin database
-POST /api/validate/eligibility   - Verify Blue Card criteria
-POST /api/payment/create-checkout - Stripe payment
-GET  /api/session/{id}           - Retrieve session data
-GET  /api/health                 - Health check
-```
-
-### Project Structure
-
-```
-visa-engine-mvp/
-├── backend/
-│   ├── main.py                    # FastAPI app + routes
-│   ├── config.py                  # Environment config
-│   ├── utils/
-│   │   ├── ai_extractor.py       # GPT-4 Vision logic
-│   │   ├── anabin_validator.py   # University validation
-│   │   ├── eligibility_validator.py
-│   │   ├── file_handler.py
-│   │   └── payment_handler.py
-│   └── requirements.txt
-│
-├── frontend/
-│   ├── src/app/
-│   │   ├── page.tsx              # Landing page
-│   │   ├── upload/page.tsx       # Document upload
-│   │   └── review/page.tsx       # Validation review
-│   └── package.json
-│
-└── docs/
-    ├── SETUP_INSTRUCTIONS.md
-    ├── HR_DASHBOARD_GUIDE.md
-    └── sprint_30k_clean.md       # Business roadmap
-```
-
-### Setup & Usage
-
-#### Backend Setup
+**3. Backend.**
 
 ```bash
 cd visa-engine-mvp/backend
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-
-# Create .env file with:
-# OPENAI_API_KEY=sk-...
-# SUPABASE_URL=https://...
-# SUPABASE_KEY=...
-# STRIPE_TEST_SECRET_KEY=sk_test_...
-
-python main.py
-# Runs at http://localhost:8000
+pip install -r requirements.txt PyMuPDF
+# .env: OPENAI_API_KEY, SUPABASE_URL, SUPABASE_KEY, STRIPE_TEST_SECRET_KEY,
+#       STRIPE_WEBHOOK_SECRET (for the webhook), FRONTEND_URL (optional)
+python main.py          # http://localhost:8000/docs
 ```
 
-#### Frontend Setup
+**4. Frontend.**
 
 ```bash
 cd visa-engine-mvp/frontend
 npm install
-
-# Create .env.local with:
-# NEXT_PUBLIC_API_URL=http://localhost:8000
-
-npm run dev
-# Runs at http://localhost:3000
+# .env.local: NEXT_PUBLIC_API_URL, NEXT_PUBLIC_SUPABASE_URL,
+#             NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
+npm run dev             # http://localhost:3000
 ```
 
-### User Flow
+Never commit `.env` files; they are git-ignored.
 
-1. **Upload Documents**
-   - User uploads passport, diploma, employment contract (PDF/image)
+## Project structure
 
-2. **AI Extraction**
-   - GPT-4 Vision extracts all relevant fields
-   - Returns confidence scores per document
-
-3. **Validation**
-   - University checked against Anabin database
-   - Blue Card eligibility verified (salary, recognition status)
-
-4. **Review**
-   - User reviews extracted data
-   - Warnings displayed for low confidence fields
-
-5. **Payment** (Future)
-   - Stripe checkout for €500-1,000
-
-6. **PDF Generation** (Future)
-   - Blue Card application form (20+ pages)
-   - Employer declaration (EzB)
-   - Power of attorney (§81a Vollmacht)
-
-### Performance Metrics
-
-| Document Type | Processing Time | Confidence |
-|---------------|-----------------|------------|
-| Scanned PDF Passport | ~8 seconds | 100% |
-| Scanned PDF Diploma | ~8 seconds | 100% |
-| Text-based Contract | ~3 seconds | 80-90% |
-| JPG Image | ~10 seconds | 95% |
-
-**API Cost per Hire:** ~€0.04 (GPT-4o-mini Vision + Text)
-
----
-
-## Use Case Example
-
-### Input Documents:
-- Indian passport (scanned PDF)
-- IIM Visakhapatnam Master's diploma (scanned PDF)
-- German employment contract for Software Engineer (text PDF)
-
-### AI Extraction Output:
-```json
-{
-  "passport": {
-    "name": "JOHN DOE",
-    "date_of_birth": "1990-01-15",
-    "nationality": "Indian",
-    "passport_number": "J8369854",
-    "expiry_date": "2030-12-31"
-  },
-  "diploma": {
-    "university_name": "Indian Institute of Management Visakhapatnam",
-    "degree_level": "Master",
-    "field_of_study": "Business Administration",
-    "graduation_year": 2016
-  },
-  "contract": {
-    "employer": "TechVision Solutions GmbH",
-    "salary_annual": 55000.00,
-    "job_title": "Software-Entwickler"
-  }
-}
+```
+anabin-scraper/            Playwright scraper + Postgres schema for the Anabin register
+docs/
+  assets/banner.svg        README banner
+  design/                  early dashboard design sketch (HTML)
+  notes/                   working notes
+visa-engine-mvp/
+  backend/                 FastAPI app
+    main.py                routes, country-name map
+    config.py              env, limits, Stripe test/live guard
+    supabase_function.sql  trigram search function
+    migrations/            employer / candidate / session schema + RLS
+    forms/berlin/          official Berlin form (not yet filled by code)
+    utils/                 extraction, validation, Anabin client, payments, PDF, sessions
+    test_*.py              script-style tests
+  frontend/                Next.js app (upload, review, success, employer dashboard)
+  test_*.py                manual API smoke scripts
+template.env.template      Supabase variable template
 ```
 
-### Validation Results:
-- ✅ University recognized (Anabin H+ status)
-- ✅ Salary above threshold (€55,000 > €45,300)
-- ✅ Eligible for Blue Card
+## Tech
 
-### Output:
-- Blue Card application PDF (ready for Ausländerbehörde)
-- Employer declaration PDF
-- §81a acceleration documents
+Python, FastAPI, Pydantic, OpenAI `gpt-4o-mini` (text and vision), pdfplumber, PyMuPDF, ReportLab, Playwright, Supabase (Postgres, `pg_trgm`, Auth, RLS), Stripe, Next.js 16, React 19, TypeScript, Tailwind CSS, Radix UI, React Hook Form, Zod, Framer Motion.
 
----
+## Licence
 
-## Security & Privacy
+No licence has been chosen yet, so the code is shared for reading and reference; all rights are reserved until one is added.
 
-**Credentials Management:**
-- All API keys stored in `.env` (not committed to git)
-- Use `template.env.template` for reference
-- Session-based file storage (isolated per user)
+<br>
 
-**Data Handling:**
-- Uploaded documents stored temporarily in `backend/uploads/`
-- Session cleanup after processing (future)
-- No personal data logged
-
-**Important:** This repository does NOT contain API keys or credentials. You must provide your own:
-- OpenAI API key
-- Supabase credentials
-- Stripe keys
-
----
-
-## Development Status
-
-### ✅ Completed
-
-- [x] Anabin scraper (25k+ universities)
-- [x] Document upload system
-- [x] GPT-4 Vision extraction (passport, diploma, contract)
-- [x] Scanned PDF detection & conversion
-- [x] University validation against Anabin
-- [x] Blue Card eligibility checking
-- [x] Confidence scoring system
-- [x] Frontend upload & review UI
-
-### ⚠️ Partial
-
-- [ ] Payment flow (Stripe integrated, webhooks not tested)
-- [ ] PDF form generation (structure exists, not implemented)
-
-### ❌ Not Started
-
-- [ ] Blue Card PDF form filling
-- [ ] Multi-candidate HR dashboard
-- [ ] Email notifications
-- [ ] Document download system
-
----
-
-## Technical Highlights
-
-### AI & Machine Learning
-- GPT-4 Vision API for OCR-free document extraction
-- Intelligent PDF type detection (scanned vs text-based)
-- Confidence scoring algorithm
-- Fuzzy university name matching
-
-### Data Engineering
-- Production-grade web scraper with crash recovery
-- Batch processing (500 records per upsert)
-- Database optimization (Supabase indexes)
-
-### Full-Stack Development
-- RESTful API design (FastAPI)
-- Modern React frontend (Next.js 16)
-- Real-time form validation
-- Responsive UI (mobile-first)
-
-### DevOps & Deployment
-- Environment-based configuration
-- Session management system
-- Payment webhooks (Stripe)
-
----
-
-## License
-
-Proprietary - Portfolio project
-
----
-
-## Contact
-
-For questions about this project:
-- **GitHub**: [HB8-Z-DAY](https://github.com/HB8-Z-DAY)
-
----
-
-## Acknowledgments
-
-- **Anabin Database**: German university recognition system (anabin.kmk.org)
-- **OpenAI**: GPT-4 Vision for document extraction
-- **Supabase**: PostgreSQL database hosting
-
----
-
-**Built with:** Python, FastAPI, Next.js, GPT-4 Vision, Playwright, Supabase, Stripe
+<p align="center">
+  <sub><b>Built by <a href="https://github.com/heman-B">Heman Bonjaq</a></b></sub>
+</p>
